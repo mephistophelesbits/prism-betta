@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#021112">
+<title>Prism — Betta Aquarium</title>
+<link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="atlas.png">
+<link rel="preload" as="image" href="habitat.png">
+</head>
+<body>
+<main id="tank" aria-label="Aquarium with a galaxy halfmoon betta. Tap the water to attract the fish.">
+<canvas id="scene"></canvas>
+<canvas id="water" aria-hidden="true"></canvas>
+</main>
+<svg hidden xmlns="http://www.w3.org/2000/svg">
+<symbol id="scanIcon" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3c0 1.1.9 2 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M2 12h20M8 9a5 5 0 0 1 8 0m0 6a5 5 0 0 1-8 0"/></symbol>
+<symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.4"/></symbol>
+<symbol id="playIcon" viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></symbol>
+<symbol id="stepIcon" viewBox="0 0 24 24"><path d="M4 5v14l11-7zM19 5v14"/></symbol>
+<symbol id="dataIcon" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+<symbol id="muted" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5zM16 10l5 5m0-5-5 5"/></symbol>
+<symbol id="audio" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5zM15 8.5q3.4 3.5 0 7M18.2 5q6.6 7 0 14"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+<symbol id="contract" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4M9 20v-5H4m16 0h-5v5"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol>
+<symbol id="sunset" viewBox="0 0 24 24"><path d="M2 16h20M5 20h14M7 16a5 5 0 0 1 10 0M12 4v2M4 8l1.5 1.5M20 8l-1.5 1.5"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></symbol>
+<symbol id="hide" viewBox="0 0 24 24"><path d="M3 3l18 18M9 5.7a11.6 11.6 0 0 1 13 6.3 16 16 0 0 1-3.3 4.1M6 7C4.6 8.1 3 10 2 12c4 7 10 8 14 5.9M10 10a3 3 0 0 0 4 4"/></symbol>
+<symbol id="pellets" viewBox="0 0 24 24"><path d="M2 16q2.5-2 5 0t5 0 5 0 5 0M2 20q2.5-2 5 0t5 0 5 0 5 0"/><circle cx="6.4" cy="9" r="1.6"/><circle cx="13.4" cy="4" r="1.6"/><circle cx="17" cy="10.8" r="1.6"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+</svg>
+<div id="hud">
+<header>
+<div class="brand">
+<svg viewBox="0 0 54 43" class="logo" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+<path d="M2 22C10 12 21 16 27 20 35 26 42 35 51 32 46 45 32 38 26 27 22 20 15 16 2 22Z" fill="currentColor" stroke="none"/>
+<path d="M2 22Q14 32 26 22C32 17 36 3 49 5 43 8 47 18 52 21 43 29 35 24 27 21M13 16Q22 6 34 9L26 18M13 28q7 7 15 5M27 21Q36 20 45 10M28 22Q42 20 45 16M26 24Q36 34 46 35"/>
+</g></svg>Prism</div>
+<div class="actions">
+<button class="glass" id="quality" aria-expanded="false" aria-controls="lab" title="Performance settings (G)" aria-label="Performance settings"><svg viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0M6 15h1m1-5 1 1m3-4v2m5 1-5 6"/><circle cx="12" cy="16" r="1.6"/></svg><span id="profileName">Performance</span></button>
+<button class="glass" id="xray" aria-pressed="false" title="X-ray view (X)"><svg><use href="#scanIcon"/></svg>X-ray</button>
+<button id="sound" class="glass round" aria-label="Turn on aquarium sounds" title="Aquarium sounds" aria-pressed="false"><svg><use href="#muted"/></svg></button>
+<button id="full" class="glass round" aria-label="Full screen" title="Full screen"><svg><use href="#expand"/></svg></button>
+</div>
+</header>
+<section id="readout" hidden aria-label="Live simulation">
+<div id="motionInfo">
+<div class="code"><b id="signal">Live</b> <span id="frameNo"></span></div>
+<div id="behavior"></div>
+<div class="metrics"><span>Speed <strong id="velocity"></strong></span><span>Depth Z <strong id="depthVal"></strong></span></div>
+</div>
+<div id="decision">
+<div id="reason"></div>
+<div id="counts"></div>
+</div>
+<section id="drives" aria-label="Estimated behavior drives">
+<div class="code">Simulated needs</div>
+<label>Air demand <strong id="airText"></strong><meter id="airMeter"></meter></label>
+<label>Hunger <strong id="hungerText"></strong><meter id="hungerMeter"></meter></label>
+<label>Fatigue <strong id="fatigueText"></strong><meter id="fatigueMeter"></meter></label>
+</section>
+<section id="organs" aria-label="Interactive anatomical schematic">
+<div class="code">Betta splendens · Tap an organ to zoom</div>
+<div id="organKeys">
+<button data-organ="0" aria-pressed="true" style="--ink:#71ffde">Labyrinth</button>
+<button data-organ="1" aria-pressed="false" style="--ink:#ff9893">Gills</button>
+<button data-organ="2" aria-pressed="false" style="--ink:#ff5488">Heart</button>
+<button data-organ="3" aria-pressed="false" style="--ink:#a1cfff">Swim bladder</button>
+<button data-organ="4" aria-pressed="false" style="--ink:#ffca70">Stomach</button>
+</div>
+<div id="organInfo"></div>
+</section>
+<div id="signals">
+<div><span>Fin strokes</span><strong id="finRate"></strong></div>
+<canvas id="traces" width="480" height="120" aria-label="Pectoral fin strokes and breathing over the last six seconds"></canvas>
+<div><span>Breathing</span><strong id="breathRate"></strong></div>
+</div>
+<div id="motor">
+<button class="glass" id="muscles" aria-pressed="true" aria-label="Swimming muscles"><span>Muscles</span><b>On</b></button>
+<div id="prop">Tail thrust <strong id="thrust"></strong></div>
+<canvas id="muscleTrace" width="400" height="62" aria-label="Left and right muscle activation from torso to tail"></canvas>
+<section id="finControls" aria-label="Tail properties">
+<div class="flexTitle">Tail stiffness <strong id="deflection" title="Maximum deflection as a percentage of fish length"></strong></div>
+<div id="stiffness" role="group" aria-label="Tail stiffness">
+<button data-k="0.5" aria-pressed="false" title="Soft tail">0.5×</button>
+<button data-k="1" aria-pressed="true" title="Normal tail">1×</button>
+<button data-k="2" aria-pressed="false" title="Firm tail">2×</button>
+</div>
+<div id="loadKey"><span>Low load</span><i></i><span>High</span></div>
+</section>
+</div>
+<button id="wakePanel" aria-expanded="false" title="Expand or shrink the wake map">
+<span class="mapTitle">Wake · Top view <strong id="peakSpin"></strong></span>
+<canvas id="wakeMap" width="512" height="352" aria-label="Horizontal vorticity and velocity. Tap to change map size."></canvas>
+<span class="mapFoot"><span>Clockwise</span><span>Counterclockwise</span></span>
+</button>
+<div id="forceKey"><span>Tail</span><span>Fins</span><span>Drag</span><span>Weight − buoyancy</span></div>
+<div id="geometry" class="code"></div>
+<div id="perf" class="code"></div>
+</section>
+<nav class="glass" aria-label="Aquarium controls">
+<button id="feed" title="Drop food"><svg><use href="#pellets"/></svg>Feed</button>
+<i></i>
+<button id="size" aria-expanded="false" aria-controls="sizer" title="Adjust fish size"><svg viewBox="0 0 24 24"><path d="M4 10V4h6M14 20h6v-6M4 4l6 6m4 4 6 6"/></svg>Size</button>
+<i class="sizeSep"></i>
+<button class="scanOnly" id="freeze"><svg><use href="#pauseIcon"/></svg><span>Pause</span></button>
+<button id="nextFrame" hidden title="Advance one frame" aria-label="Advance one frame"><svg><use href="#stepIcon"/></svg></button>
+<button id="light" aria-expanded="false" aria-controls="lights"><svg><use href="#sun"/></svg>Lighting</button>
+<i></i>
+<button id="twinBtn" aria-pressed="false" title="Digital twin"><svg viewBox="0 0 24 24"><path d="M3 5c8 0 10 14 18 14M3 19C11 19 13 5 21 5M5 5.5v13M8 7v10m8-10v10m3-11.5v13"/></svg>Twin</button>
+<i class="twinSep"></i>
+<button id="dataBtn" aria-expanded="false" aria-controls="details" class="scanOnly"><svg><use href="#dataIcon"/></svg>Data</button>
+<div id="gesture" class="scanOnly">Tap the fish to inspect a point · Tap water to set a target</div>
+<button id="hideUI" aria-label="Hide UI" title="Tap the water to restore controls"><svg><use href="#hide"/></svg><span>Hide UI</span></button>
+<section id="sizer" class="glass" hidden>
+<div><label for="sizeRange">Fish size</label><output id="sizeValue" for="sizeRange"></output><button id="resetSize">Reset</button></div>
+<input type="range" id="sizeRange" min="60" max="135" step="5" value="100">
+</section>
+<div id="lights" class="glass" hidden>
+<button data-time="0" aria-pressed="true"><svg><use href="#sun"/></svg>Daylight<svg><use href="#check"/></svg></button>
+<button data-time="1" aria-pressed="false"><svg><use href="#sunset"/></svg>Sunset<svg><use href="#check"/></svg></button>
+<button data-time="2" aria-pressed="false"><svg><use href="#moon"/></svg>Moonlight<svg><use href="#check"/></svg></button>
+</div>
+</nav>
+<aside id="lab" class="glass" hidden aria-label="Performance">
+<div class="labHead"><h2>Performance</h2><button id="closeLab" aria-label="Close performance settings">×</button></div>
+<div id="presets" role="group" aria-label="Water simulation quality">
+<button data-level="0" aria-pressed="true">Standard</button><button data-level="4" aria-pressed="false">High</button><button data-level="6" aria-pressed="false">Ultra</button><button data-level="8" aria-pressed="false">Max</button>
+</div>
+<div id="device" role="status">Standard · CPU water</div>
+<div class="labStats">
+<div>Frame rate<strong id="fpsNow">—</strong></div><div>Water steps/s<strong id="stepsNow">—</strong></div><div id="msLabel">Frame p95<strong id="msNow">—</strong></div>
+</div>
+<canvas id="chart" width="620" height="96" aria-label="Recent frame times"></canvas>
+<div class="rowLab">Fluid grid <b id="dims"></b></div>
+<div class="rowLab">Solve per step <b id="passes"></b></div>
+<div class="rowLab">Render size <b id="pixels"></b></div>
+<div class="rowLab">GPU fluid time <b id="gpuTime">—</b></div>
+<div id="testCopy">Run a 30-second swim with five targets. Keep the tab visible.</div>
+<button id="bench">Run 30 s test</button>
+<button id="report" hidden>Save results · JSON</button>
+</aside>
+<aside id="details" class="glass" hidden aria-label="Simulation data">
+<div class="drawerHead"><h2>Simulation data</h2><button id="closeDetails" aria-label="Close data panel"><svg><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+<div id="drawerScroll">
+<div id="layers"></div>
+<label id="waterControl"><input type="checkbox" id="still">Still water · no background current</label>
+<p>Tap a dot to see the local load and bend. There are 35 points on the tail and 15 each on the dorsal and anal fins. The stiffness control adjusts the tail only.</p>
+<p id="wakeHelp">Tap the map to enlarge it. Color shows the strongest horizontal spin at each location across all heights. The white dot marks the head. Front glass is at the bottom.</p>
+<div id="tables"></div>
+<p>BL is one fish length including the tail. Origin is the tank centre. X points right, Y down and Z toward the glass. Rates use simulation time.</p>
+<p>The two rows under tail thrust show left and right activation along the model. Turn muscles off to test passive drift. Exiting X-ray restores normal swimming and current.</p>
+<p>Forces are divided by mass and shown in BL/s². Arrows use a compressed scale in screen projection. The tail, dorsal fin and anal fin exchange estimated forces with the water grid. The green arrow combines the pectoral, dorsal and anal fins. Fine folds are animated separately. Standard runs at 24 water steps per simulated second. WebGPU runs at 60 with fine-grid fin probes. JSON includes a sampled velocity grid. Still water leaves the fish-generated wake active.</p>
+</div>
+<button id="snapshot"><svg><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save frame as JSON</button>
+</aside>
+</div>
+<div id="tip" role="status"></div>
+<script src="model.js"></script>
+<script src="swim.js"></script>
+<script src="wake.js"></script>
+<script src="compute.js"></script>
+<script src="xray.js"></script>
+<script src="aquarium.js"></script>
+<script src="lab.js"></script>
+</body></html>
