@@ -48,3 +48,16 @@ node tests/wake.cjs
 ```
 
 The optional rasterization test in `tests/volume.cjs` uses `@napi-rs/canvas`. The optional GPU test in `tests/compute.cjs` uses the `webgpu` package on a Vulkan host.
+
+### Benchmark report (schema v2)
+
+In **Performance**, choose Standard, High, Ultra or Max and select **Run 30 s test**.
+Keep the browser visible and do not feed, resize or interact with the tank during the test.
+Compare runs at the same viewport, fish size and X-ray setting. The JSON records those
+settings along with the adapter, render resolution, frame p95/p99, and water steps/s
+against the preset target. **Simulation real-time ratio** is simulated seconds divided
+by wall seconds: 0.5× means the fish/water clock advanced about 15 simulated seconds
+in 30 wall seconds, even if the rendered frame rate looks acceptable. It is a timing
+metric, not a claim of biological accuracy.
+
+The report calculation can be tested with `node tests/benchmark.cjs`.

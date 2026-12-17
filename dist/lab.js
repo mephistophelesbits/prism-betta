@@ -3,6 +3,7 @@ const lab=(()=>{
  const names={0:'Standard',4:'High',6:'Ultra',8:'Max'};
  const panel=$('lab'),status=$('device'),button=$('quality'),bench=$('bench'),text=$('testCopy');
  const profiles=[...document.querySelectorAll('[data-level]')];
+ const instructions='Run a 30-second swim with five targets. Keep the tab visible and leave the controls untouched.';
  let level=0,gpu=null,token=0,pending=false,start=0,frames=[],stepBase=0,history=[],test=null,report=null,credit=0;
  function show(on){
   if(on){lights(false);if(!$('details').hidden)$('closeDetails').click()}
@@ -11,7 +12,7 @@ const lab=(()=>{
  button.onclick=()=>show(panel.hidden);$('closeLab').onclick=()=>show(false);
  for(const id of ['xray','dataBtn','light','size','twinBtn','hideUI'])$(id).addEventListener('click',()=>show(false));
  document.addEventListener('keydown',e=>{
-  if(e.key==='Escape')show(false);
+  if(e.key==='Escape'){if(test)stop('Test cancelled.');show(false)};
   if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.toLowerCase()==='g'&&!$('hud').inert)show(panel.hidden)
  });
  function count(){return gpu?gpu.metrics.completed:wake.stats.steps}
@@ -44,7 +45,7 @@ const lab=(()=>{
  async function select(n){
   const ticket=++token;
   $('report').hidden=true;report=null;
-  text.textContent='Run a 30-second swim with five targets. Keep the tab visible.';
+  text.textContent=instructions;
   bench.textContent='Run 30 s test';
   stop('Test cancelled after a profile change.');clear();
   status.classList.remove('error');status.textContent='Standard · CPU water';display();
@@ -98,6 +99,9 @@ const lab=(()=>{
  function run(now,updated){
   const a=test;if(!a)return;
   if(frozen||!fluid.enabled)return stop('Test stopped while swimming was paused.');
+  if(foods.length||sizePercent!==a.fishSize||scanning!==a.xray||
+      mode!==a.lighting||fluid.currentScale!==a.currentScale)
+   return stop('Settings or feeding changed. Run the test again to compare results.');
   if(!a.zero){
    if(now-a.begin<2000)return;
    a.zero=now;a.base=count();a.last=now;a.lastStep=count();a.time=t;
@@ -109,12 +113,20 @@ const lab=(()=>{
    a.lastStep=count()
   }
   if(seconds>=30){
-   const avg=a.intervals.length/seconds,rate=(count()-a.base)/seconds;
-   report={profile:names[level],adapter:gpu?.metrics.adapter||'CPU fluid',solver:gpu?'WebGPU':'CPU',
-    dimensions:gpu?.metrics.dims||wake.dims,iterations:gpu?.metrics.iterations||10,render:[scene.width,scene.height],
-    seconds,simulatedSeconds:t-a.time,fps:avg,frameP95ms:p95(a.intervals),waterStepsPerSecond:rate,
-    gpuFluidP95ms:a.compute.length?p95(a.compute):null,xray:scanning,frameIntervalsMs:a.intervals,gpuFluidSamplesMs:a.compute,waterStats:{...wake.stats}};
-   stop(names[level]+' · '+avg.toFixed(1)+' FPS · '+report.frameP95ms.toFixed(1)+' ms p95 · '+rate.toFixed(1)+' water steps/s');
+   const simulatedSeconds=t-a.time,waterTargetHz=gpu?60:24;
+   const metrics=prismBenchmark.summarize({seconds,simulatedSeconds,frameIntervalsMs:a.intervals,
+    waterSteps:count()-a.base,gpuFluidSamplesMs:a.compute,waterTargetHz});
+   report={schemaVersion:2,profile:names[level],adapter:gpu?.metrics.adapter||'CPU fluid',
+    solver:gpu?'WebGPU':'CPU',dimensions:gpu?.metrics.dims||wake.dims,
+    iterations:gpu?.metrics.iterations||10,render:[scene.width,scene.height],
+    viewport:[w,h],devicePixelRatio:window.devicePixelRatio||1,
+    fishSizePercent:a.fishSize,lighting:a.lighting,currentScale:a.currentScale,xray:a.xray,
+    seconds,simulatedSeconds,...metrics,frameIntervalsMs:a.intervals,
+    gpuFluidSamplesMs:a.compute,waterStats:{...wake.stats}};
+   const p95=metrics.frameP95ms==null?'—':metrics.frameP95ms.toFixed(1)+' ms';
+   stop(names[level]+' · '+metrics.fps.toFixed(1)+' FPS · '+p95+' frame p95 · '+
+    metrics.simulationRealtimeRatio.toFixed(2)+'× real-time · '+
+    metrics.waterStepsPerSecond.toFixed(1)+'/'+waterTargetHz+' water steps/s');
    $('report').hidden=false;show(true);return
   }
   if(seconds>=6*a.turn){
@@ -130,7 +142,8 @@ const lab=(()=>{
  bench.onclick=()=>{
   if(test)return stop('Test cancelled.');
   if(frozen||!fluid.enabled||foods.length){text.textContent='Resume swimming, enable muscles and finish feeding first.';return}
-  test={width:scene.width,height:scene.height,begin:performance.now(),zero:0,turn:0,intervals:[],compute:[]};
+  test={width:scene.width,height:scene.height,fishSize:sizePercent,xray:scanning,lighting:mode,
+    currentScale:fluid.currentScale,begin:performance.now(),zero:0,turn:0,intervals:[],compute:[]};
   $('report').hidden=true;bench.textContent='Stop test';text.textContent='Warming up for 2 s…';display();show(false)
  };
  $('report').onclick=()=>{
@@ -157,7 +170,7 @@ const lab=(()=>{
  const preset=new URLSearchParams(location.search).get('quality');
  const id=Object.keys(names).find(i=>names[i].toLowerCase()===preset);
  if(id){show(true);select(+id)}
- return {record,advance,timestep,metrics:()=>gpu?.metrics||null}
+ return {record,advance,timestep,cancelForInteraction:()=>stop('Tank interaction interrupted the test. Run it again.'),metrics:()=>gpu?.metrics||null}
 })();
 
 if(new URLSearchParams(location.search).get('twin')==='1')$('twinBtn').click();

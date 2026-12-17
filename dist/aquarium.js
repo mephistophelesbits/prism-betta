@@ -273,7 +273,6 @@ const scan=makeScan();
 function frame(time){
  const elapsed=last?(time-last)*.001:1/60;last=time;
  const dt=frozen&&!stepsPending?0:lab.timestep(elapsed,frozen);
- lab.record(time,dt>0);
  if(dt>0){
  if(frozen)stepsPending--;
  renderFrame++;
@@ -283,9 +282,10 @@ function frame(time){
  lab.advance(dt);
  if(scanning)scan.record(dt,detail?max(.0001,(time-(frame.prev||time-16.67))*.001):elapsed);frame.prev=time;
  }else if(scan.resized)model.pose(fish,t,0);
- if(!dt&&!scan.dirty&&!scan.resized){requestAnimationFrame(frame);return}
+ if(!dt&&!scan.dirty&&!scan.resized){lab.record(time,false);requestAnimationFrame(frame);return}
  renderer(w,h,t,waterTint,fishTint);drawWater(dt);
  if(scanning)scan.draw();else scan.resized=scan.dirty=false;
+ lab.record(time,true);
  requestAnimationFrame(frame);
 }
 function loadImage(src){
@@ -354,6 +354,7 @@ $('tank').addEventListener('pointerdown',e=>{
  if(!$('lights').hidden||!$('sizer').hidden){lights(false);return}
  let x=e.clientX,y=e.clientY;
  if(scanning&&scan.tap(x,y))return;
+ lab.cancelForInteraction();
  ring(x,y,.79,false);pop(380,.045);
  if(!foods.length&&action!=='breathe')plan(clamp(x,w*.055,w*.945),clamp(y,h*.15,h*.78),'look',360);
 });
