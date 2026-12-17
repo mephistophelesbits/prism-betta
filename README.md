@@ -1,6 +1,6 @@
 # Prism · A living aquarium
 
-[Open the aquarium](https://prism-betta-haven.kianfong.chatgpt.site/) · [Explore Twin mode](https://prism-betta-haven.kianfong.chatgpt.site/?twin=1)
+[Open the aquarium](https://lumi.kianfong.com/) · [Explore Twin mode](https://lumi.kianfong.com/)
 
 A real-time virtual halfmoon betta with a flexible body, flowing fins, and a simulated wake. The fish alternates between swimming, hovering, resting, looking for food and surfacing for air. Swimming effort, hunger, fatigue and a short memory of feeding locations influence those decisions.
 
@@ -48,3 +48,7 @@ node tests/wake.cjs
 ```
 
 The optional rasterization test in `tests/volume.cjs` uses `@napi-rs/canvas`. The optional GPU test in `tests/compute.cjs` uses the `webgpu` package on a Vulkan host.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
