@@ -4,6 +4,8 @@
 
 A real-time virtual halfmoon betta with a flexible body, flowing fins, and a simulated wake. The fish alternates between swimming, hovering, resting, looking for food and surfacing for air. Swimming effort, hunger, fatigue and a short memory of feeding locations influence those decisions.
 
+[![Lumi, a red and blue halfmoon betta, swimming in the Prism aquarium](docs/lumi-aquarium.jpg)](https://lumi.kianfong.com/)
+
 ## Run locally
 
 Serve the static files from the repository root with Python 3.
